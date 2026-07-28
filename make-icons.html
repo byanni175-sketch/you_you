@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아이콘 저장 도우미</title>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: #0a0e1a;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+        h2 { color: #3b82f6; }
+        p { color: #94a3b8; text-align: center; font-size: 0.9rem; }
+        canvas { border-radius: 12px; box-shadow: 0 0 30px rgba(59,130,246,0.3); }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <h2>📱 앱 아이콘 생성</h2>
+    <canvas id="c192" width="192" height="192"></canvas>
+    <canvas id="c512" width="512" height="512"></canvas>
+    <p>아래 버튼으로 아이콘을 다운받아<br>프로젝트 폴더에 이름 그대로 저장해 주세요.</p>
+    <button onclick="download(192)">icon-192.png 저장</button>
+    <button onclick="download(512)">icon-512.png 저장</button>
+
+    <script>
+        function draw(canvas, size) {
+            const ctx = canvas.getContext('2d');
+            const s = size;
+            // 배경
+            const grad = ctx.createRadialGradient(s/2, s/2, 0, s/2, s/2, s*0.7);
+            grad.addColorStop(0, '#1e3a5f');
+            grad.addColorStop(1, '#0a0e1a');
+            ctx.fillStyle = grad;
+            ctx.roundRect(0, 0, s, s, s*0.2);
+            ctx.fill();
+
+            const cx = s * 0.38, cy = s * 0.42, r = s * 0.24;
+            // 태양 광선
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = s * 0.06;
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = s * 0.035;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 8; i++) {
+                const angle = (i * Math.PI * 2) / 8;
+                const x1 = cx + Math.cos(angle) * r * 1.28;
+                const y1 = cy + Math.sin(angle) * r * 1.28;
+                const x2 = cx + Math.cos(angle) * r * 1.6;
+                const y2 = cy + Math.sin(angle) * r * 1.6;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+            // 태양 원
+            ctx.shadowBlur = s * 0.08;
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 구름
+            ctx.shadowColor = '#3b82f6';
+            ctx.shadowBlur = s * 0.04;
+            const grd = ctx.createLinearGradient(s*0.3, s*0.3, s*0.85, s*0.65);
+            grd.addColorStop(0, '#1e3a5f');
+            grd.addColorStop(1, '#0f2340');
+            ctx.fillStyle = grd;
+            const ccx = s * 0.62, ccy = s * 0.46;
+            const cr = s * 0.22;
+            ctx.beginPath();
+            ctx.arc(ccx - cr*0.55, ccy, cr * 0.7, 0, Math.PI * 2);
+            ctx.arc(ccx, ccy - cr * 0.28, cr * 0.88, 0, Math.PI * 2);
+            ctx.arc(ccx + cr * 0.6, ccy + cr * 0.1, cr * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 빗방울
+            ctx.shadowColor = '#60a5fa';
+            ctx.shadowBlur = s * 0.06;
+            ctx.fillStyle = '#60a5fa';
+            const drops = [
+                [ccx - cr*0.38, ccy + cr*0.82],
+                [ccx + cr*0.08, ccy + cr*0.95],
+                [ccx + cr*0.55, ccy + cr*0.78],
+                [ccx - cr*0.16, ccy + cr*1.32],
+                [ccx + cr*0.32, ccy + cr*1.42],
+            ];
+            drops.forEach(([dx, dy]) => {
+                const dr = s * 0.033;
+                ctx.beginPath();
+                ctx.moveTo(dx, dy - dr * 1.8);
+                ctx.bezierCurveTo(dx - dr, dy - dr * 0.5, dx - dr, dy + dr, dx, dy + dr * 1.2);
+                ctx.bezierCurveTo(dx + dr, dy + dr, dx + dr, dy - dr * 0.5, dx, dy - dr * 1.8);
+                ctx.fill();
+            });
+        }
+
+        window.onload = () => {
+            draw(document.getElementById('c192'), 192);
+            draw(document.getElementById('c512'), 512);
+        };
+
+        function download(size) {
+            const canvas = document.getElementById('c' + size);
+            const a = document.createElement('a');
+            a.download = `icon-${size}.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+        }
+    </script>
+</body>
+</html>

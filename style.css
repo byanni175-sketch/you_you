@@ -1,0 +1,891 @@
+/* Reset 및 기본 변수 설정 */
+:root {
+    --bg-primary: #0a0e1a;
+    --bg-secondary: rgba(255, 255, 255, 0.05);
+    --bg-tertiary: rgba(255, 255, 255, 0.1);
+    --accent-color: #3b82f6;
+    --text-primary: #ffffff;
+    --text-secondary: #94a3b8;
+    --border-color: rgba(255, 255, 255, 0.1);
+    --warning-bg: linear-gradient(135deg, #ef4444, #b91c1c);
+    --card-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+    --font-main: 'Outfit', 'Noto Sans KR', sans-serif;
+    --glass-blur: blur(20px);
+    --shadow-premium: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    --border-premium: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* 백그라운드 지도 스타일링 */
+#map {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: auto; /* 사용자가 지도 드래그 및 줌 제어 가능 */
+}
+
+/* 지도 어두운 필터 처리 (글래스모피즘과 어울리도록) */
+.leaflet-layer,
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out,
+.leaflet-control-attribution {
+    filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(90%);
+}
+
+/* 앱 전체 컨테이너 */
+.app-container {
+    width: 100%;
+    max-width: 600px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 1; /* 지도 위로 띄움 */
+    position: relative;
+    pointer-events: none; /* 컨테이너 자체는 맵 클릭 투과 */
+}
+
+/* 컨테이너 하위 요소들은 다시 이벤트 활성화 */
+.warning-banner,
+.app-header,
+.search-section,
+.main-weather-card,
+.forecast-section,
+.app-footer,
+.modal-overlay {
+    pointer-events: auto;
+}
+
+.warning-banner {
+    background: var(--warning-bg);
+    border-radius: 16px;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+    animation: slideDown 0.5s ease-out;
+}
+
+.warning-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.warning-icon {
+    font-size: 1.2rem;
+    animation: pulse 1.5s infinite;
+}
+
+.banner-close-btn {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 1.1rem;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+    padding: 5px;
+}
+
+.banner-close-btn:hover {
+    opacity: 1;
+}
+
+/* 헤더 */
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.logo-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo-icon {
+    font-size: 1.8rem;
+    color: var(--accent-color);
+}
+
+.logo-area h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.settings-btn {
+    background: var(--bg-secondary);
+    border: var(--border-premium);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    transition: all 0.3s;
+}
+
+.settings-btn:hover {
+    background: var(--bg-tertiary);
+    transform: rotate(45deg);
+}
+
+/* 검색 섹션 */
+.search-section {
+    display: flex;
+    gap: 10px;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+}
+
+.search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+}
+
+#searchInput {
+    width: 100%;
+    padding: 12px 15px 12px 45px;
+    border-radius: 25px;
+    border: var(--border-premium);
+    background: var(--bg-secondary);
+    color: white;
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    transition: all 0.3s;
+}
+
+#searchInput:focus {
+    outline: none;
+    background: var(--bg-tertiary);
+    border-color: var(--accent-color);
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+}
+
+/* 검색 자동완성 리스트 */
+.autocomplete-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: var(--glass-blur);
+    border: var(--border-premium);
+    border-radius: 15px;
+    margin-top: 5px;
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 10;
+    list-style: none;
+    box-shadow: var(--shadow-premium);
+}
+
+.autocomplete-list li {
+    padding: 12px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background 0.2s;
+    font-size: 0.9rem;
+}
+
+.autocomplete-list li:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* 즐겨찾기 드롭다운 */
+.favorites-dropdown-container {
+    position: relative;
+}
+
+.dropdown-trigger-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 20px;
+    height: 100%;
+    border-radius: 25px;
+    border: var(--border-premium);
+    background: var(--bg-secondary);
+    color: white;
+    cursor: pointer;
+    font-family: var(--font-main);
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+}
+
+.dropdown-trigger-btn:hover {
+    background: var(--bg-tertiary);
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 240px;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: var(--glass-blur);
+    border: var(--border-premium);
+    border-radius: 15px;
+    margin-top: 5px;
+    box-shadow: var(--shadow-premium);
+    z-index: 9;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.dropdown-menu.show {
+    display: flex;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.dropdown-header {
+    padding: 12px 15px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    font-weight: 600;
+}
+
+.favorite-list {
+    list-style: none;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.favorite-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.favorite-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.favorite-item-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    flex: 1;
+}
+
+.delete-fav-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 5px;
+    transition: color 0.2s;
+}
+
+.delete-fav-btn:hover {
+    color: #ef4444;
+}
+
+/* 메인 날씨 카드 */
+.main-weather-card {
+    background: var(--card-gradient);
+    backdrop-filter: var(--glass-blur);
+    border: var(--border-premium);
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: var(--shadow-premium);
+    position: relative;
+    overflow: hidden;
+}
+
+/* 로딩 스피너 */
+.card-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    padding: 50px 0;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid rgba(255, 255, 255, 0.1);
+    border-top: 4px solid var(--accent-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.card-content.hidden {
+    display: none;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 25px;
+}
+
+.location-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.location-info h2 {
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+.favorite-toggle-btn {
+    background: none;
+    border: none;
+    color: #f59e0b;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.favorite-toggle-btn:hover {
+    transform: scale(1.1);
+}
+
+.update-time {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.weather-main-info {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+.weather-icon-wrapper {
+    font-size: 4rem;
+    color: #f59e0b;
+    filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.4));
+    animation: float 3s ease-in-out infinite;
+}
+
+.temperature-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.current-temp {
+    font-size: 3.8rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.weather-desc {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-top: 5px;
+}
+
+/* 세부 기상 지표 그리드 */
+.weather-details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 25px;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.detail-icon {
+    font-size: 1.2rem;
+    color: var(--accent-color);
+}
+
+.detail-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.detail-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.detail-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+/* 주간 예보 섹션 */
+.forecast-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.forecast-section h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding-left: 5px;
+}
+
+.forecast-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.forecast-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card-gradient);
+    backdrop-filter: var(--glass-blur);
+    border: var(--border-premium);
+    padding: 15px 20px;
+    border-radius: 16px;
+    transition: transform 0.2s;
+}
+
+.forecast-item:hover {
+    transform: translateX(5px);
+}
+
+.forecast-day {
+    font-size: 0.95rem;
+    font-weight: 600;
+    width: 60px;
+}
+
+.forecast-weather {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.forecast-icon {
+    font-size: 1.2rem;
+    color: #f59e0b;
+}
+
+.forecast-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.forecast-temps {
+    display: flex;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.temp-max {
+    color: #f87171;
+}
+
+.temp-min {
+    color: #60a5fa;
+}
+
+/* 푸터 */
+.app-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    text-align: center;
+    padding: 20px 0;
+    color: var(--text-secondary);
+}
+
+.cache-notice {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    max-width: 90%;
+}
+
+.copyright {
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
+/* 모달 스타일 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(10px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+}
+
+.modal-overlay.hidden {
+    display: none;
+}
+
+.settings-modal {
+    background: #0f172a;
+    border: var(--border-premium);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: var(--shadow-premium);
+    overflow: hidden;
+    animation: modalScale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal-header {
+    padding: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.modal-close-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+    color: white;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.setting-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* 커스텀 라디오 버튼 */
+.radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.radio-container {
+    display: block;
+    position: relative;
+    padding-left: 30px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    user-select: none;
+    line-height: 20px;
+}
+
+.radio-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.checkmark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 20px;
+    width: 20px;
+    background-color: var(--bg-secondary);
+    border: var(--border-premium);
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+
+.radio-container:hover input ~ .checkmark {
+    background-color: var(--bg-tertiary);
+}
+
+.radio-container input:checked ~ .checkmark {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+.radio-container input:checked ~ .checkmark:after {
+    display: block;
+}
+
+.radio-container .checkmark:after {
+    top: 6px;
+    left: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: white;
+}
+
+.modal-footer {
+    padding: 15px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: flex-end;
+}
+
+.save-settings-btn {
+    background: var(--accent-color);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-family: var(--font-main);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.save-settings-btn:hover {
+    background: #2563eb;
+}
+
+/* 애니메이션 Keyframes */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(0.95); }
+}
+
+@keyframes slideDown {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes modalScale {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* ========================
+   안드로이드 / 모바일 최적화
+   ======================== */
+
+/* 기본 터치 느낌 개선 */
+* {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+}
+
+input, button, select, textarea {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* 스크롤 관성 / 모멘텀 (iOS/Android 모두 적용) */
+html, body {
+    -webkit-overflow-scrolling: touch;
+    overflow-y: auto;
+}
+
+/* 안전 영역(노치) 여백 적용 */
+.app-container {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+}
+
+/* ── 소형 화면 (480px 이하 대부분의 안드로이드 폰) ── */
+@media (max-width: 480px) {
+    .app-container {
+        padding-top: 10px;
+        padding-left: 10px;
+        padding-right: 10px;
+        gap: 14px;
+    }
+
+    .main-weather-card {
+        padding: 18px 16px;
+    }
+
+    .weather-main-info {
+        gap: 16px;
+    }
+
+    .current-temp {
+        font-size: 2.8rem;
+    }
+
+    .weather-icon-wrapper {
+        font-size: 3rem;
+    }
+
+    /* 검색창 + 드롭다운 세로 배치로 변경 */
+    .search-section {
+        flex-direction: column;
+    }
+
+    .dropdown-trigger-btn {
+        width: 100%;
+        justify-content: space-between;
+        padding: 12px 18px;
+        height: 44px;
+    }
+
+    .dropdown-menu {
+        width: 100%;
+        left: 0;
+        right: 0;
+    }
+
+    /* 버튼 터치 영역 확보 (최소 44px) */
+    .settings-btn,
+    .favorite-toggle-btn,
+    .banner-close-btn,
+    .delete-fav-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .save-settings-btn {
+        width: 100%;
+        padding: 14px;
+        font-size: 1rem;
+    }
+
+    /* 예보 카드 패딩 축소 */
+    .forecast-item {
+        padding: 12px 14px;
+    }
+
+    .forecast-day {
+        width: 45px;
+        font-size: 0.88rem;
+    }
+
+    .forecast-desc {
+        font-size: 0.8rem;
+    }
+
+    /* 특보 배너 텍스트 조정 */
+    .warning-text {
+        font-size: 0.82rem;
+    }
+
+    /* 지도 줌 컨트롤 모바일 위치 조정 */
+    .leaflet-control-zoom {
+        margin-bottom: 80px !important;
+    }
+}
+
+/* Leaflet 팝업 다크 모드 스타일 */
+.leaflet-popup-content-wrapper {
+    background: rgba(15, 23, 42, 0.95) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255,255,255,0.15) !important;
+    border-radius: 12px !important;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
+}
+
+.leaflet-popup-tip {
+    background: rgba(15, 23, 42, 0.95) !important;
+}
+
+.leaflet-popup-content b {
+    color: #60a5fa;
+}
+
+.leaflet-popup-close-button {
+    color: #94a3b8 !important;
+}
+
+/* 커스텀 즐겨찾기 마커 아이콘 */
+.custom-fav-marker {
+    background: none !important;
+    border: none !important;
+}

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>우리동네날씨 - 실시간 날씨 정보</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <!-- Google Fonts 및 FontAwesome 아이콘 추가 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet 지도 CDN 추가 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+    <!-- 백그라운드 지도 컨테이너 -->
+    <div id="map"></div>
+
+    <div class="app-container">
+        <!-- 특보 알림 배너 -->
+        <div class="warning-banner" id="warningBanner">
+            <div class="warning-content">
+                <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+                <span class="warning-text">[기상특보] 경남 지역 폭염중대경보 발효 중 (최고체감온도 38℃ 육박) - 건강관리에 특별히 유의하세요!</span>
+            </div>
+            <button class="banner-close-btn" id="closeBannerBtn">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- 헤더 영역 -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-cloud-sun-rain logo-icon"></i>
+                <h1>우리동네날씨</h1>
+            </div>
+            <div class="header-actions">
+                <button class="settings-btn" id="settingsBtn" title="설정">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 검색 및 관심지역 빠른 선택 -->
+        <section class="search-section">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="searchInput" placeholder="동네명 또는 도시 검색 (예: 양산시 물금읍, 부산, 함양)..." autocomplete="off">
+                <ul class="autocomplete-list" id="autocompleteList"></ul>
+            </div>
+            
+            <div class="favorites-dropdown-container">
+                <button class="dropdown-trigger-btn" id="dropdownTriggerBtn">
+                    <span id="currentRegionName">양산시 물금읍</span>
+                    <i class="fa-solid fa-chevron-down arrow-icon"></i>
+                </button>
+                <div class="dropdown-menu" id="dropdownMenu">
+                    <div class="dropdown-header">관심지역 목록 (최대 10개)</div>
+                    <ul class="favorite-list" id="favoriteList">
+                        <!-- 즐겨찾기 리스트 동적 삽입 -->
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 메인 날씨 카드 -->
+        <main class="main-weather-card" id="mainWeatherCard">
+            <div class="card-loading" id="cardLoading">
+                <div class="spinner"></div>
+                <p>날씨 정보를 불러오는 중입니다...</p>
+            </div>
+            <div class="card-content hidden" id="cardContent">
+                <div class="card-header">
+                    <div class="location-info">
+                        <h2 id="weatherLocation">양산시 물금읍</h2>
+                        <button class="favorite-toggle-btn" id="favoriteToggleBtn" title="관심지역 등록/해제">
+                            <i class="fa-regular fa-star star-icon"></i>
+                        </button>
+                    </div>
+                    <span class="update-time" id="updateTime">업데이트: 2026-07-28 15:00</span>
+                </div>
+
+                <div class="weather-main-info">
+                    <div class="weather-icon-wrapper" id="weatherIconWrapper">
+                        <!-- 날씨 상태에 따른 아이콘 동적 렌더링 -->
+                    </div>
+                    <div class="temperature-info">
+                        <span class="current-temp" id="currentTemp">36.5°</span>
+                        <span class="weather-desc" id="weatherDesc">맑음 (폭염)</span>
+                    </div>
+                </div>
+
+                <div class="weather-details-grid">
+                    <div class="detail-item">
+                        <i class="fa-solid fa-temperature-half detail-icon"></i>
+                        <div class="detail-text">
+                            <span class="detail-label">체감 온도</span>
+                            <span class="detail-value" id="sensoryTemp">38.0°C</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fa-solid fa-droplet detail-icon"></i>
+                        <div class="detail-text">
+                            <span class="detail-label">습도</span>
+                            <span class="detail-value" id="humidity">65%</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fa-solid fa-wind detail-icon"></i>
+                        <div class="detail-text">
+                            <span class="detail-label">풍속</span>
+                            <span class="detail-value" id="windSpeed">2.4 m/s</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fa-solid fa-umbrella detail-icon"></i>
+                        <div class="detail-text">
+                            <span class="detail-label">강수확률</span>
+                            <span class="detail-value" id="precipitationProbability">10%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 주간 예보 섹션 -->
+        <section class="forecast-section">
+            <h3>주간 예보</h3>
+            <div class="forecast-grid" id="forecastGrid">
+                <!-- 주간 예보 카드 동적 삽입 -->
+            </div>
+        </section>
+
+        <!-- 하단 경고 및 설명 안내 -->
+        <footer class="app-footer">
+            <p class="cache-notice">
+                <i class="fa-solid fa-circle-info"></i>
+                설정한 관심지역 및 지역우선설정 정보는 사용 중인 브라우저의 로컬 캐시(Local Storage) 영역에 저장됩니다. 브라우저 쿠키나 방문 기록 삭제 시 초기화될 수 있습니다.
+            </p>
+            <p class="copyright">&copy; 2026 우리동네날씨. All rights reserved.</p>
+        </footer>
+
+        <!-- 설정 모달 -->
+        <div class="modal-overlay hidden" id="settingsModal">
+            <div class="settings-modal">
+                <div class="modal-header">
+                    <h2>설정</h2>
+                    <button class="modal-close-btn" id="closeSettingsBtn">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="setting-group">
+                        <label class="setting-label">지역 우선 설정</label>
+                        <div class="radio-group">
+                            <label class="radio-container">
+                                <input type="radio" name="priorityRegion" value="favorite" checked id="priorityFavorite">
+                                <span class="checkmark"></span>
+                                관심지역 우선 (가장 첫 관심지역 표시)
+                            </label>
+                            <label class="radio-container">
+                                <input type="radio" name="priorityRegion" value="default" id="priorityDefault">
+                                <span class="checkmark"></span>
+                                기본 지역 우선 (양산시 물금읍 항상 표시)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="save-settings-btn" id="saveSettingsBtn">저장하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
